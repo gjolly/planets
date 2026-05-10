@@ -8,9 +8,10 @@
       :root {
         color-scheme: dark;
         --bg: #000;
-        --fg: #ddd;
-        --panel-bg: rgba(20, 20, 28, 0.85);
-        --panel-border: rgba(255, 255, 255, 0.12);
+        --fg: #ffffff;
+        --fg-muted: #c8cdd6;
+        --panel-bg: rgba(8, 10, 16, 0.92);
+        --panel-border: rgba(255, 255, 255, 0.28);
       }
       * { box-sizing: border-box; }
       html, body {
@@ -19,7 +20,7 @@
         height: 100%;
         background: var(--bg);
         color: var(--fg);
-        font: 13px/1.4 system-ui, -apple-system, sans-serif;
+        font: 15px/1.45 system-ui, -apple-system, sans-serif;
         overflow: hidden;
       }
       #sim {
@@ -34,77 +35,100 @@
 
       #panel {
         position: fixed;
-        top: 12px;
-        left: 12px;
+        top: 14px;
+        left: 14px;
         background: var(--panel-bg);
         border: 1px solid var(--panel-border);
-        border-radius: 8px;
-        padding: 12px 14px;
-        backdrop-filter: blur(6px);
-        min-width: 220px;
+        border-radius: 10px;
+        padding: 14px 16px;
+        backdrop-filter: blur(8px);
+        min-width: 260px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
       }
       #panel h1 {
-        margin: 0 0 8px;
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: #fff;
+        color: #ffffff;
       }
       #panel .row {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin: 6px 0;
+        gap: 10px;
+        margin: 10px 0;
       }
-      #panel label { flex: 1; }
+      #panel label { flex: 1; color: var(--fg); }
       #panel input[type="range"] { flex: 2; }
       #panel button {
-        background: #222;
-        color: var(--fg);
+        background: #2a2f38;
+        color: #ffffff;
         border: 1px solid var(--panel-border);
-        border-radius: 4px;
-        padding: 4px 10px;
+        border-radius: 5px;
+        padding: 6px 12px;
         cursor: pointer;
         font: inherit;
+        font-weight: 500;
       }
-      #panel button:hover { background: #333; }
-      #speed-val { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+      #panel button:hover { background: #3a4150; }
+      #panel input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: #5aa9ff;
+      }
+      #speed-val {
+        min-width: 56px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #ffffff;
+      }
 
       #hud {
         position: fixed;
-        top: 12px;
-        right: 12px;
+        top: 14px;
+        right: 14px;
         background: var(--panel-bg);
         border: 1px solid var(--panel-border);
-        border-radius: 8px;
-        padding: 10px 14px;
-        backdrop-filter: blur(6px);
+        border-radius: 10px;
+        padding: 16px 20px;
+        backdrop-filter: blur(8px);
         font-variant-numeric: tabular-nums;
         text-align: right;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        font-size: 16px;
       }
-      #hud div + div { margin-top: 2px; }
-      #hud .muted { color: #888; font-size: 11px; }
+      #hud #date {
+        font-size: 22px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: 0.01em;
+      }
+      #hud div + div { margin-top: 6px; }
+      #hud .muted { color: var(--fg-muted); font-size: 15px; }
 
       #legend {
         position: fixed;
-        bottom: 12px;
-        left: 12px;
+        bottom: 14px;
+        left: 14px;
         background: var(--panel-bg);
         border: 1px solid var(--panel-border);
-        border-radius: 8px;
-        padding: 10px 14px;
-        backdrop-filter: blur(6px);
-        font-size: 12px;
-        color: #aaa;
+        border-radius: 10px;
+        padding: 12px 18px;
+        backdrop-filter: blur(8px);
+        font-size: 15px;
+        color: var(--fg-muted);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
       }
       #legend kbd {
-        background: #222;
+        background: #2a2f38;
+        color: #ffffff;
         border: 1px solid var(--panel-border);
-        border-radius: 3px;
-        padding: 1px 5px;
+        border-radius: 4px;
+        padding: 3px 8px;
         font-family: ui-monospace, monospace;
-        font-size: 11px;
+        font-size: 14px;
       }
     </style>
   </head>
