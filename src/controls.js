@@ -1,4 +1,16 @@
 import { screenToWorld } from "./renderer.js";
+import { DT_DAYS } from "./constants.js";
+
+const TARGET_FPS = 60;
+
+function formatSpeed(substeps, dir) {
+  if (substeps === 0 || dir === 0) return "paused";
+  const daysPerSec = substeps * DT_DAYS * TARGET_FPS * dir;
+  if (Math.abs(daysPerSec) >= 365) {
+    return `${(daysPerSec / 365.25).toFixed(2)} yr/s`;
+  }
+  return `${daysPerSec.toFixed(0)} d/s`;
+}
 
 export function bindControls(canvas, camera, state, onResetView) {
   const speedEl = document.getElementById("speed");
@@ -10,8 +22,15 @@ export function bindControls(canvas, camera, state, onResetView) {
 
   const updateSpeedReadout = () => {
     const v = parseFloat(speedEl.value);
-    state.substeps = Math.max(1, Math.round(Math.pow(2, v)));
-    speedValEl.textContent = `${state.substeps}×`;
+    const mag = Math.abs(v);
+    if (mag < 0.05) {
+      state.substeps = 0;
+      state.timeDirection = 0;
+    } else {
+      state.substeps = Math.max(1, Math.round(Math.pow(2, mag)));
+      state.timeDirection = Math.sign(v);
+    }
+    speedValEl.textContent = formatSpeed(state.substeps, state.timeDirection);
   };
   speedEl.addEventListener("input", updateSpeedReadout);
   updateSpeedReadout();

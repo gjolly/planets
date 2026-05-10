@@ -29,6 +29,7 @@ const state = {
   showTrails: true,
   showLabels: true,
   substeps: 8,
+  timeDirection: 1,
   simDays: 0,
   trailSampleCounter: 0,
 };
@@ -78,10 +79,11 @@ function frame(now) {
   lastFrameTime = now;
   fpsEma = fpsEma * 0.9 + (1000 / Math.max(frameMs, 1)) * 0.1;
 
-  if (!state.paused) {
+  if (!state.paused && state.substeps > 0 && state.timeDirection !== 0) {
+    const dt = DT_DAYS * state.timeDirection;
     for (let i = 0; i < state.substeps; i++) {
-      velocityVerletStep(bodies, DT_DAYS);
-      state.simDays += DT_DAYS;
+      velocityVerletStep(bodies, dt);
+      state.simDays += dt;
       state.trailSampleCounter++;
       if (state.trailSampleCounter >= trailEvery) {
         state.trailSampleCounter = 0;
