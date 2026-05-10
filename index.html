@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar System</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #000;
+        --fg: #ddd;
+        --panel-bg: rgba(20, 20, 28, 0.85);
+        --panel-border: rgba(255, 255, 255, 0.12);
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--fg);
+        font: 13px/1.4 system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+      }
+      #sim {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        display: block;
+      }
+      #sim:active { cursor: grabbing; }
+
+      #panel {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        backdrop-filter: blur(6px);
+        min-width: 220px;
+      }
+      #panel h1 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #fff;
+      }
+      #panel .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+      }
+      #panel label { flex: 1; }
+      #panel input[type="range"] { flex: 2; }
+      #panel button {
+        background: #222;
+        color: var(--fg);
+        border: 1px solid var(--panel-border);
+        border-radius: 4px;
+        padding: 4px 10px;
+        cursor: pointer;
+        font: inherit;
+      }
+      #panel button:hover { background: #333; }
+      #speed-val { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+
+      #hud {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 10px 14px;
+        backdrop-filter: blur(6px);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      #hud div + div { margin-top: 2px; }
+      #hud .muted { color: #888; font-size: 11px; }
+
+      #legend {
+        position: fixed;
+        bottom: 12px;
+        left: 12px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 10px 14px;
+        backdrop-filter: blur(6px);
+        font-size: 12px;
+        color: #aaa;
+      }
+      #legend kbd {
+        background: #222;
+        border: 1px solid var(--panel-border);
+        border-radius: 3px;
+        padding: 1px 5px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="sim"></canvas>
+
+    <div id="panel">
+      <h1>Solar System</h1>
+      <div class="row">
+        <label for="speed">Speed</label>
+        <input type="range" id="speed" min="0" max="8" step="0.01" value="3" />
+        <span id="speed-val"></span>
+      </div>
+      <div class="row">
+        <button id="pause">Pause</button>
+        <label><input type="checkbox" id="trails" checked /> Trails</label>
+      </div>
+      <div class="row">
+        <button id="reset-view">Reset view</button>
+      </div>
+    </div>
+
+    <div id="hud">
+      <div id="date"></div>
+      <div class="muted" id="elapsed"></div>
+      <div class="muted" id="energy"></div>
+      <div class="muted" id="fps"></div>
+    </div>
+
+    <div id="legend">
+      Drag to pan &middot; wheel to zoom &middot; <kbd>Space</kbd> pause
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
