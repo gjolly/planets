@@ -2,6 +2,7 @@ import { screenToWorld } from "./renderer.js";
 import { DT_DAYS } from "./constants.js";
 
 const TARGET_FPS = 60;
+const SUBSTEPS_MAX = 256;
 
 function formatSpeed(substeps, dir) {
   if (substeps === 0 || dir === 0) return "paused";
@@ -35,6 +36,22 @@ export function bindControls(canvas, camera, state, onResetView) {
   speedEl.addEventListener("input", updateSpeedReadout);
   updateSpeedReadout();
 
+  const nudgeSpeed = (delta) => {
+    let signed = state.timeDirection * state.substeps + delta;
+    signed = Math.max(-SUBSTEPS_MAX, Math.min(SUBSTEPS_MAX, signed));
+    if (signed === 0) {
+      state.substeps = 0;
+      state.timeDirection = 0;
+      speedEl.value = "0";
+    } else {
+      state.substeps = Math.abs(signed);
+      state.timeDirection = Math.sign(signed);
+      const mag = Math.max(Math.log2(state.substeps), 0.05);
+      speedEl.value = String(state.timeDirection * mag);
+    }
+    speedValEl.textContent = formatSpeed(state.substeps, state.timeDirection);
+  };
+
   const updatePauseLabel = () => {
     pauseEl.textContent = state.paused ? "Resume" : "Pause";
   };
@@ -57,6 +74,16 @@ export function bindControls(canvas, camera, state, onResetView) {
   resetEl.addEventListener("click", () => onResetView());
 
   window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowRight") {
+      e.preventDefault();
+      nudgeSpeed(+1);
+      return;
+    }
+    if (e.code === "ArrowLeft") {
+      e.preventDefault();
+      nudgeSpeed(-1);
+      return;
+    }
     if (e.target instanceof HTMLInputElement) return;
     if (e.code === "Space") {
       e.preventDefault();
