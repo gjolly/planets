@@ -27,6 +27,7 @@ const initialEnergy = totalEnergy(bodies);
 const state = {
   paused: false,
   showTrails: true,
+  showLabels: true,
   substeps: 8,
   simDays: 0,
   trailSampleCounter: 0,
@@ -89,7 +90,7 @@ function frame(now) {
     }
   }
 
-  drawFrame(ctx, bodies, camera, trails, state.showTrails);
+  drawFrame(ctx, bodies, camera, trails, state.showTrails, state.showLabels);
 
   const simDate = new Date(J2000_EPOCH_MS + state.simDays * 86400000);
   dateEl.textContent = dateFormatter.format(simDate);

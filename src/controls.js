@@ -5,6 +5,7 @@ export function bindControls(canvas, camera, state, onResetView) {
   const speedValEl = document.getElementById("speed-val");
   const pauseEl = document.getElementById("pause");
   const trailsEl = document.getElementById("trails");
+  const labelsEl = document.getElementById("labels");
   const resetEl = document.getElementById("reset-view");
 
   const updateSpeedReadout = () => {
@@ -28,6 +29,11 @@ export function bindControls(canvas, camera, state, onResetView) {
     state.showTrails = trailsEl.checked;
   });
   state.showTrails = trailsEl.checked;
+
+  labelsEl.addEventListener("change", () => {
+    state.showLabels = labelsEl.checked;
+  });
+  state.showLabels = labelsEl.checked;
 
   resetEl.addEventListener("click", () => onResetView());
 

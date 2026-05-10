@@ -50,7 +50,7 @@ function bodyRadiusPx(body) {
   return Math.max(2, Math.min(20, r));
 }
 
-export function drawFrame(ctx, bodies, camera, trails, showTrails) {
+export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, camera.width, camera.height);
 
@@ -91,5 +91,21 @@ export function drawFrame(ctx, bodies, camera, trails, showTrails) {
     ctx.beginPath();
     ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  if (showLabels) {
+    ctx.font = "13px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    for (const b of bodies) {
+      const [sx, sy] = worldToScreen(camera, b.x, b.y);
+      const rPx = bodyRadiusPx(b);
+      const lx = sx + rPx + 6;
+      const ly = sy;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillText(b.name, lx + 1, ly + 1);
+      ctx.fillStyle = b.color;
+      ctx.fillText(b.name, lx, ly);
+    }
   }
 }
