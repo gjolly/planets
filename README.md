@@ -9,6 +9,8 @@ point masses interacting through Newton's law of gravitation. Initial
 conditions are heliocentric state vectors near the J2000 epoch
 (2000-01-01 12:00 UTC).
 
+![Screeshot](./images/screeshot.png)
+
 ## Run it
 
 ```sh
