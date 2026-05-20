@@ -5,7 +5,11 @@ const CLICK_PX = 5;
 const CLICK_MS = 300;
 
 const TARGET_FPS = 60;
-const SUBSTEPS_MAX = 256;
+const SUBSTEPS_MAX = 512;
+// Slider value `v` maps to substeps = 2^(|v|+1). The +1 offset compensates
+// for DT_DAYS = 0.25 so the displayed days/sec at a given slider position
+// matches what 2^|v| substeps used to give at DT_DAYS = 0.5.
+const SUBSTEPS_LOG_OFFSET = 1;
 
 function formatSpeed(substeps, dir) {
   if (substeps === 0 || dir === 0) return "paused";
@@ -31,7 +35,7 @@ export function bindControls(canvas, camera, state, bodies, onResetView, onSetLo
       state.substeps = 0;
       state.timeDirection = 0;
     } else {
-      state.substeps = Math.max(1, Math.round(Math.pow(2, mag)));
+      state.substeps = Math.max(2, Math.round(Math.pow(2, mag + SUBSTEPS_LOG_OFFSET)));
       state.timeDirection = Math.sign(v);
     }
     speedValEl.textContent = formatSpeed(state.substeps, state.timeDirection);
@@ -40,7 +44,10 @@ export function bindControls(canvas, camera, state, bodies, onResetView, onSetLo
   updateSpeedReadout();
 
   const nudgeSpeed = (delta) => {
-    let signed = state.timeDirection * state.substeps + delta;
+    // Step substeps by 2 per arrow-key press so the d/s change per press
+    // matches the pre-0.25 d behavior. With substeps starting even from the
+    // slider, this keeps things even.
+    let signed = state.timeDirection * state.substeps + 2 * delta;
     signed = Math.max(-SUBSTEPS_MAX, Math.min(SUBSTEPS_MAX, signed));
     if (signed === 0) {
       state.substeps = 0;
@@ -49,7 +56,7 @@ export function bindControls(canvas, camera, state, bodies, onResetView, onSetLo
     } else {
       state.substeps = Math.abs(signed);
       state.timeDirection = Math.sign(signed);
-      const mag = Math.max(Math.log2(state.substeps), 0.05);
+      const mag = Math.max(Math.log2(state.substeps) - SUBSTEPS_LOG_OFFSET, 0.05);
       speedEl.value = String(state.timeDirection * mag);
     }
     speedValEl.textContent = formatSpeed(state.substeps, state.timeDirection);

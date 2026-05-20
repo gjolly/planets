@@ -11,7 +11,8 @@ The dev server is `npm run dev` (Vite, port 5173).
 ## File map
 
 - `index.html` — canvas, control panel, HUD. All styles inline.
-- `src/constants.js` — `G`, `EPS2` softening, `DT_DAYS = 0.5`, `J2000_EPOCH_MS`.
+- `src/constants.js` — `G`, `EPS2` softening (currently 0), `DT_DAYS = 0.25`,
+  `J2000_EPOCH_MS`, speed of light `C_AU_PER_DAY` / `C2_AU2_PER_DAY2`.
 - `src/bodies.js` — `makeBodies()` returns the J2000 state-vector table for
   Sun + 8 planets + Moon + Pluto + Ceres + Halley. Each body is a plain object
   with `name`, `mass` (solar masses), `radiusKm` (display only), `color`, and
@@ -19,15 +20,18 @@ The dev server is `npm run dev` (Vite, port 5173).
   ecliptic J2000 — the Z component is the out-of-ecliptic offset (small for
   the planets, large for Pluto and Halley).
 - `src/physics.js` — `computeAccelerations` (O(N²) pair-symmetric Newton in
-  3D), `velocityVerletStep` (kick-drift-kick form sharing the acceleration
-  buffer via `_axOld` / `_ayOld` / `_azOld` on each body), and `totalEnergy`
-  for the HUD.
+  3D plus a 1PN Schwarzschild correction from the Sun on every other body),
+  `velocityVerletStep` (kick-drift-kick form sharing the acceleration buffer
+  via `_axOld` / `_ayOld` / `_azOld` on each body), `yoshida4Step` (4th-order
+  symplectic composition of three Verlet sub-steps — this is what
+  `main.js` and the ephemeris check call), and `totalEnergy` for the HUD.
 - `src/renderer.js` — `Camera` (offset + scale, pixels per AU), pan/zoom math,
   trail buffers (flat `[x,y,x,y,...]` arrays per body, capped at `TRAIL_MAX`),
   body drawing with a Sun glow. Rendering projects to the ecliptic XY plane;
   Z is ignored on screen but still drives the physics.
 - `src/controls.js` — DOM event wiring. The speed slider value `v` maps to
-  `substeps = round(2^v)`.
+  `substeps = round(2^(|v|+1))` (the +1 keeps days/sec the same as it was
+  at the old `DT_DAYS = 0.5` with `2^|v|` substeps).
 - `src/main.js` — entry: builds bodies, runs the rAF loop, updates the HUD.
 
 ## Conventions and invariants
@@ -40,8 +44,11 @@ The dev server is `npm run dev` (Vite, port 5173).
   screen). Bodies orbit counter-clockwise viewed from north, matching real
   solar system prograde motion. Don't try to "fix" inclined orbits by zeroing
   Z — that's the inclination, and it's intentional.
-- **Physics step is fixed at 0.5 days.** The speed slider changes
+- **Physics step is fixed at 0.25 days.** The speed slider changes
   `substeps` per frame, never `dt`. This decouples accuracy from playback.
+  0.25 d (not larger) is the smallest step at which Yoshida 4's 4th-order
+  asymptote actually kicks in — at 0.5 d the Moon's 27-day orbit acts as a
+  stiffness floor and Yoshida is no better than Verlet.
 - **Velocity Verlet expects accelerations to be current at entry** — the
   integrator stashes `b.ax/ay` from the previous step into `b._axOld/_ayOld`
   before recomputing. `computeAccelerations(bodies)` is called once at startup

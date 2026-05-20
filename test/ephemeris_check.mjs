@@ -1,17 +1,17 @@
 // Ephemeris benchmark: runs the 3D N-body integrator from J2000 to 2030-Jan-01
-// and compares each body's ecliptic (x,y) position against JPL Horizons reference
-// vectors. Also finds Halley's 3D closest approach as an energy-drift probe —
-// Halley's high eccentricity (e≈0.967) means even tiny period errors compound
-// into large timing errors over its 75-year orbit.
+// and compares each body's heliocentric ecliptic (x,y) position against JPL
+// Horizons reference vectors. Also finds Halley's 3D heliocentric closest
+// approach as an energy-drift probe — Halley's high eccentricity (e≈0.967)
+// means tiny period errors compound into large timing errors over its
+// 75-year orbit.
+//
+// Comparison is in the heliocentric frame (positions relative to the Sun's
+// current location). Comparing in the sim's inertial frame instead would
+// inject ~0.1 AU of "error" by 2030 from the Sun's drift, since bodies.js
+// sets v_sun = 0 at J2000 which gives the SS a small but nonzero net
+// momentum.
 //
 // Usage: node test/ephemeris_check.mjs
-//
-// Expected errors at 2030:
-//   Planets: small residuals from unmodeled minor bodies and remaining
-//     integrator/initial-condition slop.
-//   Halley / Pluto: somewhat larger because the JPL reference uses the full
-//     3D position while we compare only x,y here; use the perihelion section
-//     for a clean 3D accuracy check.
 
 import { makeBodies } from '../src/bodies.js';
 import { computeAccelerations, yoshida4Step } from '../src/physics.js';
@@ -34,9 +34,7 @@ const REFS_2030 = {
 };
 
 // Halley's next perihelion per JPL Horizons record 90000030 (1986 apparition):
-// ~2061-Jul-12, 3D distance ~0.587 AU.
-// The 2D sim will see a somewhat different minimum 2D distance because it ignores
-// Halley's z-component (~0.20 AU at perihelion due to 162° inclination).
+// ~2061-Jul-12, 3D heliocentric distance ~0.587 AU.
 const HALLEY_PERIHELION_REF = { date: '2061-Jul-12', dist3D: 0.5862 };
 
 const bodies = makeBodies();
@@ -54,6 +52,8 @@ let halleyMinDate = null;
 let prevHalleyDist = Infinity;
 let pastPerihelion = false;
 
+const sun = bodies.find(b => b.name === 'Sun');
+
 while (t <= TARGET_END_MS) {
   if (!printed2030 && t >= TARGET_2030_MS) {
     const rows = [];
@@ -61,24 +61,31 @@ while (t <= TARGET_END_MS) {
       if (b.name === 'Sun') continue;
       const ref = REFS_2030[b.name];
       if (!ref) continue;
-      const dx = b.x - ref.x;
-      const dy = b.y - ref.y;
+      // Compare heliocentric: subtract Sun's current position. The refs are
+      // heliocentric (relative to the Sun's instantaneous location), and our
+      // sim integrates everything in an inertial frame in which the Sun
+      // drifts (initial v_sun = 0 ⇒ nonzero net system momentum). Without
+      // this subtraction the residual is dominated by Sun drift, not by
+      // integrator error.
+      const dx = (b.x - sun.x) - ref.x;
+      const dy = (b.y - sun.y) - ref.y;
       rows.push({ name: b.name, dx, dy, err: Math.sqrt(dx*dx + dy*dy) });
     }
 
     const maxLen = Math.max(...rows.map(r => r.name.length));
-    console.log('\n=== 2D position error at 2030-Jan-01 (AU) vs JPL Horizons ===');
+    console.log('\n=== 2D heliocentric position error at 2030-Jan-01 (AU) vs JPL Horizons ===');
     console.log('Body'.padEnd(maxLen) + '   Δ (AU)   note');
     console.log('-'.repeat(maxLen + 28));
     for (const r of rows) {
-      console.log(r.name.padEnd(maxLen) + '   ' + r.err.toFixed(4));
+      console.log(r.name.padEnd(maxLen) + '   ' + r.err.toExponential(2));
     }
     printed2030 = true;
   }
 
   const halley = bodies.find(b => b.name === 'Halley');
   if (halley && t > TARGET_2030_MS) {
-    const dist = Math.sqrt(halley.x * halley.x + halley.y * halley.y + halley.z * halley.z);
+    const hx = halley.x - sun.x, hy = halley.y - sun.y, hz = halley.z - sun.z;
+    const dist = Math.sqrt(hx * hx + hy * hy + hz * hz);
     if (!pastPerihelion) {
       if (dist < halleyMinDist) {
         halleyMinDist = dist;
