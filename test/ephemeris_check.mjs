@@ -17,6 +17,8 @@ import { makeBodies } from '../src/bodies.js';
 import { computeAccelerations, yoshida4Step } from '../src/physics.js';
 import { DT_DAYS, J2000_EPOCH_MS } from '../src/constants.js';
 
+const AU_KM = 149597870.7;
+
 // JPL Horizons 2030-Jan-01 12:00 TDB, heliocentric ecliptic J2000, AU.
 // Retrieved via https://ssd.jpl.nasa.gov/horizons.api
 const REFS_2030 = {
@@ -73,11 +75,13 @@ while (t <= TARGET_END_MS) {
     }
 
     const maxLen = Math.max(...rows.map(r => r.name.length));
-    console.log('\n=== 2D heliocentric position error at 2030-Jan-01 (AU) vs JPL Horizons ===');
-    console.log('Body'.padEnd(maxLen) + '   Δ (AU)   note');
-    console.log('-'.repeat(maxLen + 28));
-    for (const r of rows) {
-      console.log(r.name.padEnd(maxLen) + '   ' + r.err.toExponential(2));
+    const kmStrings = rows.map(r => Math.round(r.err * AU_KM).toLocaleString('en-US'));
+    const kmWidth = Math.max(...kmStrings.map(s => s.length), 'Δ (km)'.length);
+    console.log('\n=== 2D heliocentric position error at 2030-Jan-01 vs JPL Horizons ===');
+    console.log('Body'.padEnd(maxLen) + '   ' + 'Δ (km)'.padStart(kmWidth));
+    console.log('-'.repeat(maxLen + 3 + kmWidth));
+    for (let i = 0; i < rows.length; i++) {
+      console.log(rows[i].name.padEnd(maxLen) + '   ' + kmStrings[i].padStart(kmWidth));
     }
     printed2030 = true;
   }
