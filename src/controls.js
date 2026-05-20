@@ -1,5 +1,8 @@
-import { screenToWorld } from "./renderer.js";
+import { screenToWorld, worldToScreen, bodyRadiusPx } from "./renderer.js";
 import { DT_DAYS } from "./constants.js";
+
+const CLICK_PX = 5;
+const CLICK_MS = 300;
 
 const TARGET_FPS = 60;
 const SUBSTEPS_MAX = 256;
@@ -13,7 +16,7 @@ function formatSpeed(substeps, dir) {
   return `${daysPerSec.toFixed(0)} d/s`;
 }
 
-export function bindControls(canvas, camera, state, onResetView) {
+export function bindControls(canvas, camera, state, bodies, onResetView, onSetLocked) {
   const speedEl = document.getElementById("speed");
   const speedValEl = document.getElementById("speed-val");
   const pauseEl = document.getElementById("pause");
@@ -89,6 +92,11 @@ export function bindControls(canvas, camera, state, onResetView) {
       e.preventDefault();
       state.paused = !state.paused;
       updatePauseLabel();
+      return;
+    }
+    if (e.code === "Escape" && state.lockedIndex != null) {
+      e.preventDefault();
+      onSetLocked(null);
     }
   });
 
@@ -108,12 +116,27 @@ export function bindControls(canvas, camera, state, onResetView) {
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
+  let downX = 0;
+  let downY = 0;
+  let downT = 0;
   canvas.addEventListener("mousedown", (e) => {
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
+    downX = e.clientX;
+    downY = e.clientY;
+    downT = performance.now();
   });
-  window.addEventListener("mouseup", () => { dragging = false; });
+  window.addEventListener("mouseup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const movedPx = Math.hypot(e.clientX - downX, e.clientY - downY);
+    const elapsedMs = performance.now() - downT;
+    if (movedPx <= CLICK_PX && elapsedMs <= CLICK_MS) {
+      const rect = canvas.getBoundingClientRect();
+      handleClick(e.clientX - rect.left, e.clientY - rect.top);
+    }
+  });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
     const dx = e.clientX - lastX;
@@ -123,4 +146,24 @@ export function bindControls(canvas, camera, state, onResetView) {
     lastX = e.clientX;
     lastY = e.clientY;
   });
+
+  function handleClick(sx, sy) {
+    const locked = state.lockedIndex != null ? bodies[state.lockedIndex] : null;
+    const ox = locked ? locked.x : 0;
+    const oy = locked ? locked.y : 0;
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      const [bsx, bsy] = worldToScreen(camera, b.x - ox, b.y - oy);
+      const d = Math.hypot(bsx - sx, bsy - sy);
+      const hit = Math.max(15, bodyRadiusPx(b) + 6);
+      if (d <= hit && d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx === -1) return;
+    onSetLocked(bestIdx === state.lockedIndex ? null : bestIdx);
+  }
 }

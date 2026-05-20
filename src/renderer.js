@@ -33,10 +33,12 @@ export function makeTrails(bodies) {
   return bodies.map(() => []);
 }
 
-export function pushTrails(bodies, trails) {
+export function pushTrails(bodies, trails, lockedBody) {
+  const ox = lockedBody ? lockedBody.x : 0;
+  const oy = lockedBody ? lockedBody.y : 0;
   for (let i = 0; i < bodies.length; i++) {
     const t = trails[i];
-    t.push(bodies[i].x, bodies[i].y);
+    t.push(bodies[i].x - ox, bodies[i].y - oy);
     if (t.length > TRAIL_MAX * 2) t.splice(0, t.length - TRAIL_MAX * 2);
   }
 }
@@ -45,12 +47,15 @@ export function clearTrails(trails) {
   for (const t of trails) t.length = 0;
 }
 
-function bodyRadiusPx(body) {
+export function bodyRadiusPx(body) {
   const r = 2.4 * Math.log10(Math.max(body.radiusKm, 100)) - 2;
   return Math.max(2, Math.min(20, r));
 }
 
-export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels) {
+export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels, lockedBody) {
+  const ox = lockedBody ? lockedBody.x : 0;
+  const oy = lockedBody ? lockedBody.y : 0;
+
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, camera.width, camera.height);
 
@@ -74,7 +79,7 @@ export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels) {
   }
 
   for (const b of bodies) {
-    const [sx, sy] = worldToScreen(camera, b.x, b.y);
+    const [sx, sy] = worldToScreen(camera, b.x - ox, b.y - oy);
     const rPx = bodyRadiusPx(b);
 
     if (b.name === "Sun") {
@@ -91,6 +96,14 @@ export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels) {
     ctx.beginPath();
     ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
     ctx.fill();
+
+    if (b === lockedBody) {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rPx + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   if (showLabels) {
@@ -98,7 +111,7 @@ export function drawFrame(ctx, bodies, camera, trails, showTrails, showLabels) {
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     for (const b of bodies) {
-      const [sx, sy] = worldToScreen(camera, b.x, b.y);
+      const [sx, sy] = worldToScreen(camera, b.x - ox, b.y - oy);
       const rPx = bodyRadiusPx(b);
       const lx = sx + rPx + 6;
       const ly = sy;

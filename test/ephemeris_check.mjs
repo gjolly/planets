@@ -7,14 +7,14 @@
 // Usage: node test/ephemeris_check.mjs
 //
 // Expected errors at 2030:
-//   Planets: <0.1 AU for most; residuals from missing Moon gravity, relativistic
-//     precession, and unmodeled minor bodies.
-//   Halley / Pluto: still somewhat large because the JPL reference uses the full
-//     3D position while we compare only x,y here; use the perihelion section for
-//     a clean 3D accuracy check.
+//   Planets: small residuals from unmodeled minor bodies and remaining
+//     integrator/initial-condition slop.
+//   Halley / Pluto: somewhat larger because the JPL reference uses the full
+//     3D position while we compare only x,y here; use the perihelion section
+//     for a clean 3D accuracy check.
 
 import { makeBodies } from '../src/bodies.js';
-import { computeAccelerations, velocityVerletStep } from '../src/physics.js';
+import { computeAccelerations, yoshida4Step } from '../src/physics.js';
 import { DT_DAYS, J2000_EPOCH_MS } from '../src/constants.js';
 
 // JPL Horizons 2030-Jan-01 12:00 TDB, heliocentric ecliptic J2000, AU.
@@ -90,7 +90,7 @@ while (t <= TARGET_END_MS) {
     prevHalleyDist = dist;
   }
 
-  velocityVerletStep(bodies, DT_DAYS);
+  yoshida4Step(bodies, DT_DAYS);
   t += dtMs;
 }
 

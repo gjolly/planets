@@ -1,4 +1,4 @@
-import { G, EPS2 } from "./constants.js";
+import { G, EPS2, C2_AU2_PER_DAY2 } from "./constants.js";
 
 export function computeAccelerations(bodies) {
   for (const b of bodies) {
@@ -26,6 +26,33 @@ export function computeAccelerations(bodies) {
       bj.az -= bi.mass * sz;
     }
   }
+
+  // Schwarzschild 1PN correction from the Sun on every other body.
+  // a_GR = (GM/(c²r³)) · [(4GM/r − v²)·r⃗ + 4(r⃗·v⃗)·v⃗]
+  // Reaction on the Sun is ~M_planet/M_sun smaller and ignored.
+  const sun = bodies.find(b => b.name === "Sun");
+  if (sun) {
+    const GMs = G * sun.mass;
+    for (const b of bodies) {
+      if (b === sun) continue;
+      const dx = b.x - sun.x;
+      const dy = b.y - sun.y;
+      const dz = b.z - sun.z;
+      const dvx = b.vx - sun.vx;
+      const dvy = b.vy - sun.vy;
+      const dvz = b.vz - sun.vz;
+      const r2 = dx * dx + dy * dy + dz * dz;
+      const r = Math.sqrt(r2);
+      const v2 = dvx * dvx + dvy * dvy + dvz * dvz;
+      const rdotv = dx * dvx + dy * dvy + dz * dvz;
+      const k = GMs / (C2_AU2_PER_DAY2 * r2 * r);
+      const rCoeff = 4 * GMs / r - v2;
+      const vCoeff = 4 * rdotv;
+      b.ax += k * (rCoeff * dx + vCoeff * dvx);
+      b.ay += k * (rCoeff * dy + vCoeff * dvy);
+      b.az += k * (rCoeff * dz + vCoeff * dvz);
+    }
+  }
 }
 
 export function velocityVerletStep(bodies, dt) {
@@ -45,6 +72,18 @@ export function velocityVerletStep(bodies, dt) {
     b.vy += (b._ayOld + b.ay) * halfDt;
     b.vz += (b._azOld + b.az) * halfDt;
   }
+}
+
+// Yoshida 4th-order symplectic composition: three velocity-Verlet sub-steps
+// with sizes (w1, w0, w1)·dt where w0 + 2·w1 = 1 and the cancellation of
+// 3rd-order error terms forces w1 = 1/(2 − 2^(1/3)).
+const W1 = 1 / (2 - Math.cbrt(2));
+const W0 = 1 - 2 * W1;
+
+export function yoshida4Step(bodies, dt) {
+  velocityVerletStep(bodies, W1 * dt);
+  velocityVerletStep(bodies, W0 * dt);
+  velocityVerletStep(bodies, W1 * dt);
 }
 
 export function totalEnergy(bodies) {

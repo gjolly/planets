@@ -2,7 +2,7 @@ import { DT_DAYS, J2000_EPOCH_MS } from "./constants.js";
 import { makeBodies } from "./bodies.js";
 import {
   computeAccelerations,
-  velocityVerletStep,
+  yoshida4Step,
   totalEnergy,
 } from "./physics.js";
 import {
@@ -32,6 +32,7 @@ const state = {
   timeDirection: 1,
   simDays: 0,
   trailSampleCounter: 0,
+  lockedIndex: null,
 };
 
 const camera = makeCamera(window.innerWidth, window.innerHeight);
@@ -56,12 +57,22 @@ function resetView() {
   clearTrails(trails);
 }
 
-bindControls(canvas, camera, state, resetView);
+function setLocked(index) {
+  if (state.lockedIndex === index) return;
+  state.lockedIndex = index;
+  camera.offsetX = 0;
+  camera.offsetY = 0;
+  clearTrails(trails);
+  lockedEl.textContent = index == null ? "" : `Locked: ${bodies[index].name}`;
+}
 
 const dateEl = document.getElementById("date");
 const elapsedEl = document.getElementById("elapsed");
 const energyEl = document.getElementById("energy");
 const fpsEl = document.getElementById("fps");
+const lockedEl = document.getElementById("locked");
+
+bindControls(canvas, camera, state, bodies, resetView, setLocked);
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
@@ -79,20 +90,22 @@ function frame(now) {
   lastFrameTime = now;
   fpsEma = fpsEma * 0.9 + (1000 / Math.max(frameMs, 1)) * 0.1;
 
+  const lockedBody = state.lockedIndex != null ? bodies[state.lockedIndex] : null;
+
   if (!state.paused && state.substeps > 0 && state.timeDirection !== 0) {
     const dt = DT_DAYS * state.timeDirection;
     for (let i = 0; i < state.substeps; i++) {
-      velocityVerletStep(bodies, dt);
+      yoshida4Step(bodies, dt);
       state.simDays += dt;
       state.trailSampleCounter++;
       if (state.trailSampleCounter >= trailEvery) {
         state.trailSampleCounter = 0;
-        pushTrails(bodies, trails);
+        pushTrails(bodies, trails, lockedBody);
       }
     }
   }
 
-  drawFrame(ctx, bodies, camera, trails, state.showTrails, state.showLabels);
+  drawFrame(ctx, bodies, camera, trails, state.showTrails, state.showLabels, lockedBody);
 
   const simDate = new Date(J2000_EPOCH_MS + state.simDays * 86400000);
   dateEl.textContent = dateFormatter.format(simDate);
